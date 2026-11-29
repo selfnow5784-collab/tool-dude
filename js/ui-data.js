@@ -83,7 +83,12 @@
     const pulled = (f && f.pulled) || [...new Set(rows.map(r => r.pulled).filter(Boolean))].sort().join(', ');
     return { rows: rows.length, files, f, pulled, sources: [...src].sort((a, b) => b[1] - a[1]), review: rows.filter(Fixes.needsReview).length };
   }
+  function syncBrandMark() {
+    const el = document.getElementById('brandMark');
+    if (el) el.classList.toggle('is-lit', hasLoaded());
+  }
   function renderFiles() {
+    syncBrandMark();
     const el = $('#fileInfo'); if (!el) return; const I = info();
     if (!I.rows && !I.files.length) {
       el.innerHTML = '<div class="loaded empty"><div class="k">Loaded file</div><div class="fn">No file loaded</div></div>';
