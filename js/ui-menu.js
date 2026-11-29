@@ -6,7 +6,8 @@
    The active filter count shows on "Filters (n)" inside View, and View turns teal while any filter is on.
    "Settings" = the View choices (row size, theme, columns, scroll-to-top button) — never catalog data.
    v1.5.7: phone sections (and View groups) are collapsed by default and open as an accordion.
-   v1.5.8: visual restyle only. To reorder: SECTION_ORDER (top-level), viewGroups() (View subgroups), SUBS (Filters/Columns). */
+   v1.5.8: visual restyle only. To reorder: SECTION_ORDER (top-level), viewGroups() (View subgroups), SUBS (Filters/Columns).
+   v1.5.9: on phones the ☰ menu is a fixed overlay under the header; page content does not shift. */
 (function (G) {
   'use strict';
   const { $, esc } = U;
@@ -71,12 +72,45 @@
       const b = el.querySelector('[data-sub]'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
     });
   }
+  let closeTimer = 0;
+  const prefersReduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function placePhoneMenu() {
+    const header = document.querySelector('header');
+    if (!header) return;
+    const top = Math.round(header.getBoundingClientRect().bottom);
+    document.documentElement.style.setProperty('--td-menu-top', top + 'px');
+  }
+  function ensureBackdrop() {
+    let el = document.getElementById('menuBackdrop');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'menuBackdrop';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+      el.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); close(); });
+    }
+    return el;
+  }
+  function setPhoneOverlay(on) {
+    const html = document.documentElement;
+    const backdrop = ensureBackdrop();
+    html.classList.toggle('td-menu-lock', on);
+    if (on) {
+      placePhoneMenu();
+      backdrop.classList.add('open');
+    } else {
+      backdrop.classList.remove('open');
+      html.style.removeProperty('--td-menu-top');
+    }
+  }
   function render() {
     const root = $('#menuRoot'), btn = $('#mBtn'), wide = WIDE.matches;
     const keepScroll = root.querySelector('.mdrop, .msubp, .msec-in'), st = keepScroll ? keepScroll.scrollTop : 0, rst = root.scrollTop;
     if (btn) { btn.hidden = wide; if (wide) btn.setAttribute('aria-expanded', 'false'); }
     if (wide) {
       if (open === 'phone') { open = ''; sec = ''; }
+      clearTimeout(closeTimer);
+      setPhoneOverlay(false);
       root.className = 'wide' + (open ? ' open' : '');
       root.innerHTML = '<div class="mtop">' + SECTION_ORDER.map(k => `<button type="button" class="mt${open === k ? ' open' : ''}${k === 'view' && SheetUI.nFilters() ? ' on' : ''}" data-mtop="${k}" aria-haspopup="true" aria-expanded="${open === k}">${esc(label(k))}<span class="chev" aria-hidden="true">▾</span></button>`).join('') + '</div>' +
         (open ? `<div class="mdrop${open === 'view' && (sub === 'filters' || sub === 'columns') ? ' mdrop-sub' : ''}" role="menu" data-for="${open}">${panelHtml(open)}</div>` : '');
@@ -86,13 +120,40 @@
       }
     } else {
       const show = open === 'phone';
-      root.className = 'phone' + (show ? ' open' : '');
+      const alreadyOpen = show && root.classList.contains('open');
       if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
-      root.innerHTML = show ? SECTION_ORDER.map(sectionHtml).join('') : '';
-      root.scrollTop = rst;
+      if (show) {
+        const animateIn = !alreadyOpen && !prefersReduced();
+        root.className = 'phone' + (animateIn ? ' is-prep' : ' open');
+        root.innerHTML = SECTION_ORDER.map(sectionHtml).join('');
+        placePhoneMenu();
+        root.scrollTop = rst;
+        setPhoneOverlay(true);
+        if (animateIn) { root.offsetHeight; root.classList.remove('is-prep'); root.classList.add('open'); }
+      } else {
+        root.className = 'phone';
+        root.innerHTML = '';
+        setPhoneOverlay(false);
+      }
     }
   }
-  function close() { if (!open) return; open = ''; sub = ''; sec = ''; render(); }
+  function close() {
+    if (!open) return;
+    const root = $('#menuRoot');
+    const phone = open === 'phone' && !WIDE.matches && root && root.classList.contains('open') && !prefersReduced();
+    open = ''; sub = ''; sec = '';
+    if (phone) {
+      if ($('#mBtn')) $('#mBtn').setAttribute('aria-expanded', 'false');
+      root.classList.remove('open');
+      root.classList.add('is-closing');
+      const backdrop = document.getElementById('menuBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => { root.classList.remove('is-closing'); setPhoneOverlay(false); render(); }, 180);
+      return;
+    }
+    render();
+  }
   function openPanel(k) { if (WIDE.matches) { open = 'view'; } else { open = 'phone'; sec = 'view'; } sub = k; render(); const p = $('#menuRoot [data-for="' + k + '"]'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' }); }
   function toggleTop(k) { open = (open === k) ? '' : k; sub = ''; render(); }
   function toggleSec(k) {
@@ -123,7 +184,14 @@
     if (k === 'about') return U.dialog("Tool Dude", '<p>Version 1.4.4. Offline key reference and in-stock lookup.</p>', [{ label: 'Close', value: true }]);
   }
   function init() {
-    $('#mBtn').onclick = e => { e.stopPropagation(); open = (open === 'phone') ? '' : 'phone'; if (!open) { sub = ''; sec = ''; } render(); };
+    $('#mBtn').onclick = e => { e.stopPropagation(); if (open === 'phone') close(); else { clearTimeout(closeTimer); open = 'phone'; render(); } };
+    window.addEventListener('resize', () => { if (open === 'phone' || document.documentElement.classList.contains('td-menu-lock')) placePhoneMenu(); });
+    document.addEventListener('touchmove', ev => {
+      if (!document.documentElement.classList.contains('td-menu-lock')) return;
+      const path = ev.composedPath ? ev.composedPath() : [];
+      if (path.some(n => n && n.id === 'menuRoot')) return;
+      ev.preventDefault();
+    }, { passive: false });
     $('#menuRoot').addEventListener('click', e => {
       const t = e.target.closest('[data-mtop]'); if (t) { e.stopPropagation(); toggleTop(t.dataset.mtop); return; }
       const sh = e.target.closest('[data-msec]'); if (sh) { e.stopPropagation(); toggleSec(sh.dataset.msec); return; }
