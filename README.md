@@ -13,7 +13,7 @@ https://github.com/selfnow5784-collab/tool-dude
 ## How to update the app
 
 1. Open the repository: https://github.com/selfnow5784-collab/tool-dude
-2. If you changed any app file, open `sw.js` and bump the `VERSION` value. It is currently `td-v1.5.1`. Change it each time (for example to `td-v1.5.2`) so phones and computers pick up the new files.
+2. If you changed any app file, open `sw.js` and bump the `VERSION` value. It is currently `td-v1.5.3`. Change it each time (for example to `td-v1.5.4`) so phones and computers pick up the new files.
 3. Click **Add file**, then **Upload files**.
 4. Choose the files you want to replace, then commit the upload.
 5. Wait a minute or two for GitHub Pages to update, then check the live app.
