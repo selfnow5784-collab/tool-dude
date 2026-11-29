@@ -1,6 +1,6 @@
 /* sw.js — service worker: caches every app file so it opens with no internet.
    Bump VERSION whenever any file changes so phones pick up the new files. */
-const VERSION = 'td-v1.5.6', CACHE = 'tooldude-' + VERSION;
+const VERSION = 'td-v1.5.7', CACHE = 'tooldude-' + VERSION;
 const FILES = ['./', './index.html', './styles.css', './install.css', './manifest.json', './icon-mark.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon.ico', './favicon-32.png', './apple-touch-icon.png',
   './js/util.js', './js/csv.js', './js/search.js', './js/data.js', './js/onhand.js', './js/lookup.js', './js/stock.js', './js/db.js', './js/store.js',
   './js/reasons.js', './js/fixes.js', './js/users.js', './js/hidden.js', './js/catalog-file.js', './js/pdf.js', './js/ui-sheet.js', './js/ui-card.js', './js/ui-fixes.js', './js/ui-data.js', './js/ui-menu.js', './js/app.js', './js/install.js'];
