@@ -155,6 +155,7 @@ dialog[open] { display: flex; flex-direction: column; overflow: hidden; } #dlgBo
 .catcard .fn { font-weight: 700; margin: .15rem 0 .1rem; overflow-wrap: anywhere; }
 .catcard .meta { color: var(--muted); font-size: .9rem; }
 .catcard.empty .fn { color: var(--muted); font-weight: 600; }
+#tab-data { margin-top: 150px; }
 #tab-data h3 { margin: .35rem 0 .45rem; }
 #tab-data .csvact { margin: .2rem 0; }
 #expCat[hidden] { display: none; }
