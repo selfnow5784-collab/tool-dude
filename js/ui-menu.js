@@ -5,7 +5,8 @@
    v3.9-8: File is first; Filters and Columns are a submenu at the top of View (desktop menu bar and phone ☰), tap to open.
    The active filter count shows on "Filters (n)" inside View, and View turns teal while any filter is on.
    "Settings" = the View choices (row size, theme, columns, scroll-to-top button) — never catalog data.
-   v1.5.7: phone sections (and View groups) are collapsed by default and open as an accordion. */
+   v1.5.7: phone sections (and View groups) are collapsed by default and open as an accordion.
+   v1.5.8: visual restyle only. To reorder: SECTION_ORDER (top-level), viewGroups() (View subgroups), SUBS (Filters/Columns). */
 (function (G) {
   'use strict';
   const { $, esc } = U;
@@ -31,11 +32,17 @@
       { key: 'interface', title: 'Interface', items: [['fab', mark(Store.prefs.fab !== false, 'Scroll-to-top button')]] }
     ];
   }
+  const SECTION_ORDER = ['file', 'edit', 'view', 'help'];
   const titles = { file: 'File', edit: 'Edit', view: 'View', help: 'Help' };
   const SUBS = { filters: 'Filters', columns: 'Columns' };
   const PANELS = { filters: () => SheetUI.filtersHtml(), columns: () => SheetUI.colsHtml() };
   const label = k => k === 'filters' && SheetUI.nFilters() ? 'Filters (' + SheetUI.nFilters() + ')' : (titles[k] || SUBS[k] || k);
-  const actBtns = list => list.map(it => it[0] === 'sep' ? '<div class="msep"></div>' : `<button type="button" class="mi" data-act="${it[0]}" role="menuitem">${esc(it[1])}</button>`).join('');
+  const actBtns = list => list.map(it => {
+    if (it[0] === 'sep') return '<div class="msep"></div>';
+    const on = /^✓ /.test(it[1]);
+    const label = on ? it[1].slice(2) : it[1];
+    return `<button type="button" class="mi" data-act="${it[0]}" role="menuitem"><span class="mi-mark" aria-hidden="true">${on ? '✓' : ''}</span><span class="mi-label">${esc(label)}</span></button>`;
+  }).join('');
   function subBlock(k, title, inner) {
     const on = sub === k;
     const extra = k === 'filters' && SheetUI.nFilters() ? ' on' : '';
@@ -49,7 +56,7 @@
   function panelHtml(key) { return key === 'view' ? viewHtml() : actBtns(items()[key]); }
   function sectionHtml(k) {
     const expanded = sec === k;
-    return `<div class="msec${expanded ? ' open' : ''}" data-msec-wrap="${k}"><button type="button" class="msec-h" data-msec="${k}" aria-expanded="${expanded}" aria-controls="msec-${k}"><span>${esc(titles[k])}</span><span class="chev" aria-hidden="true">▾</span></button><div class="msec-b" id="msec-${k}" role="region"><div class="msec-in">${panelHtml(k)}</div></div></div>`;
+    return `<div class="msec${expanded ? ' open' : ''}" data-msec-wrap="${k}"><button type="button" class="msec-h" data-msec="${k}" aria-expanded="${expanded}" aria-controls="msec-${k}"><span>${esc(titles[k])}</span><span class="chev" aria-hidden="true">▾</span></button><div class="msec-b" id="msec-${k}" role="region"><div class="msec-in"><div class="msec-card">${panelHtml(k)}</div></div></div></div>`;
   }
   function applyExpand() {
     const root = $('#menuRoot'); if (!root) return;
@@ -71,7 +78,7 @@
     if (wide) {
       if (open === 'phone') { open = ''; sec = ''; }
       root.className = 'wide' + (open ? ' open' : '');
-      root.innerHTML = '<div class="mtop">' + Object.keys(titles).map(k => `<button type="button" class="mt${open === k ? ' open' : ''}${k === 'view' && SheetUI.nFilters() ? ' on' : ''}" data-mtop="${k}" aria-haspopup="true" aria-expanded="${open === k}">${esc(label(k))}<span class="chev" aria-hidden="true">▾</span></button>`).join('') + '</div>' +
+      root.innerHTML = '<div class="mtop">' + SECTION_ORDER.map(k => `<button type="button" class="mt${open === k ? ' open' : ''}${k === 'view' && SheetUI.nFilters() ? ' on' : ''}" data-mtop="${k}" aria-haspopup="true" aria-expanded="${open === k}">${esc(label(k))}<span class="chev" aria-hidden="true">▾</span></button>`).join('') + '</div>' +
         (open ? `<div class="mdrop${open === 'view' && (sub === 'filters' || sub === 'columns') ? ' mdrop-sub' : ''}" role="menu" data-for="${open}">${panelHtml(open)}</div>` : '');
       if (open) {
         const b = root.querySelector(`[data-mtop="${open}"]`), d = root.querySelector('.mdrop');
@@ -81,7 +88,7 @@
       const show = open === 'phone';
       root.className = 'phone' + (show ? ' open' : '');
       if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
-      root.innerHTML = show ? Object.keys(titles).map(sectionHtml).join('') : '';
+      root.innerHTML = show ? SECTION_ORDER.map(sectionHtml).join('') : '';
       root.scrollTop = rst;
     }
   }

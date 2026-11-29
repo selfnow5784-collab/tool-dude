@@ -14,6 +14,7 @@
   window.addEventListener("appinstalled", function () {
     deferred = null;
     hideAll();
+    store("td-installed");
   });
 
   function isInstalled() {
@@ -145,6 +146,8 @@
     }
     bar.hidden = true;
   }
+
+  if (isInstalled()) store("td-installed");
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", render);
