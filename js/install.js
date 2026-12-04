@@ -1,6 +1,6 @@
 /* install.js — calm Install Tool Dude button (Chrome/Edge one-tap) and a short iOS guide.
    Listens for beforeinstallprompt as soon as this file runs, so the event is not missed.
-   v1.5.10: ?install (including ?install=1) focus mode shows a centered overlay on non-iOS. */
+   v1.5.11: ?install focus mode is a blank page (logo + install UI only); html class is set in <head> to prevent a flash of the app. */
 (function () {
   var deferred = null;
   var IOS_DISMISS = "td-ios-guide-dismissed";
@@ -8,6 +8,23 @@
   var focusSkipped = false;
   var waitExpired = false;
   var readyTimer = 0;
+
+  function isInstalled() {
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    if (navigator.standalone === true) return true;
+    return false;
+  }
+
+  function wantsInstall() {
+    try { return new URLSearchParams(location.search).has("install"); }
+    catch (e) { return /(?:^|[?&])install(?:&|=|$)/.test(location.search || ""); }
+  }
+
+  function applyFocusPageClass() {
+    var on = wantsInstall() && !isInstalled() && !focusSkipped;
+    document.documentElement.classList.toggle("td-install-focus-page", on);
+  }
+  applyFocusPageClass();
 
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
@@ -21,18 +38,8 @@
     hideAll();
     store("td-installed");
     clearInstallParam();
+    applyFocusPageClass();
   });
-
-  function isInstalled() {
-    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-    if (navigator.standalone === true) return true;
-    return false;
-  }
-
-  function wantsInstall() {
-    try { return new URLSearchParams(location.search).has("install"); }
-    catch (e) { return /(?:^|[?&])install(?:&|=|$)/.test(location.search || ""); }
-  }
 
   function isIos() {
     var ua = navigator.userAgent || "";
@@ -102,6 +109,26 @@
       "</svg>";
   }
 
+  function markHtml() {
+    return '<div class="td-install-logo brand-mark" aria-hidden="true">' +
+      '<svg class="mark-lights" viewBox="0 0 128 128" aria-hidden="true">' +
+        '<rect class="cell" x="21" y="19" width="21" height="14" rx="2"/>' +
+        '<rect class="cell" x="54" y="20" width="21" height="13" rx="2"/>' +
+        '<rect class="cell" x="87" y="19" width="21" height="14" rx="2"/>' +
+        '<rect class="cell" x="22" y="44" width="20" height="13" rx="2"/>' +
+        '<rect class="cell" x="54" y="44" width="21" height="13" rx="2"/>' +
+        '<rect class="cell" x="87" y="44" width="21" height="13" rx="2"/>' +
+        '<rect class="cell" x="22" y="68" width="20" height="12" rx="2"/>' +
+        '<rect class="cell" x="55" y="68" width="20" height="12" rx="2"/>' +
+        '<rect class="cell" x="87" y="68" width="21" height="12" rx="2"/>' +
+        '<rect class="cell" x="22" y="91" width="20" height="13" rx="2"/>' +
+        '<rect class="cell" x="54" y="91" width="21" height="13" rx="2"/>' +
+        '<rect class="cell" x="87" y="91" width="21" height="13" rx="2"/>' +
+      "</svg>" +
+      '<img src="icon-mark.png" alt="" width="64" height="64">' +
+    "</div>";
+  }
+
   function ensureUi() {
     if ($("tdInstallRoot")) return;
     var host = document.createElement("div");
@@ -123,9 +150,17 @@
         '<button type="button" id="tdIosDismiss" class="td-install-close">Close</button>' +
       "</div>" +
       '<div id="tdInstallOverlay" class="td-install-overlay" hidden>' +
-        '<div class="td-install-card" role="dialog" aria-label="Install Tool Dude">' +
+        '<div class="td-install-screen" role="dialog" aria-label="Install Tool Dude">' +
+          markHtml() +
           '<button type="button" id="tdInstallOverlayBtn" class="td-install-overlay-btn">Install Tool Dude</button>' +
           '<p id="tdInstallOverlayHint" class="td-install-overlay-hint" hidden>Open Chrome\'s menu (' + kebabSvg() + ') and tap Install app.</p>' +
+          '<div id="tdInstallIos" class="td-install-ios" hidden>' +
+            '<p class="td-ios-title">Install Tool Dude</p>' +
+            "<ol>" +
+              "<li>Tap the Share icon " + shareSvg() + "</li>" +
+              "<li>Tap Add to Home Screen</li>" +
+            "</ol>" +
+          "</div>" +
           '<button type="button" id="tdInstallOverlaySkip" class="td-install-overlay-skip">Not now</button>' +
         "</div>" +
       "</div>";
@@ -147,6 +182,7 @@
     $("tdInstallOverlaySkip").addEventListener("click", function () {
       focusSkipped = true;
       hideOverlay();
+      applyFocusPageClass();
     });
   }
 
@@ -176,10 +212,20 @@
     }, 4000);
   }
 
-  function renderFocusOverlay() {
+  function renderFocusOverlay(ios) {
     var oBtn = $("tdInstallOverlayBtn");
     var hint = $("tdInstallOverlayHint");
+    var iosBox = $("tdInstallIos");
     showOverlay();
+    applyFocusPageClass();
+    if (ios) {
+      oBtn.hidden = true;
+      hint.hidden = true;
+      if (iosBox) iosBox.hidden = false;
+      return;
+    }
+    oBtn.hidden = false;
+    if (iosBox) iosBox.hidden = true;
     if (deferred) {
       oBtn.textContent = "Install Tool Dude";
       oBtn.classList.remove("is-wait");
@@ -197,7 +243,7 @@
   function render() {
     if (!document.body) return;
     ensureUi();
-    if (isInstalled()) { hideAll(); return; }
+    if (isInstalled()) { hideAll(); applyFocusPageClass(); return; }
 
     var focus = wantsInstall();
     var bar = $("tdInstall");
@@ -210,21 +256,27 @@
 
     if (isIos()) {
       bar.hidden = true;
+      if (focus && !focusSkipped) {
+        guide.hidden = true;
+        renderFocusOverlay(true);
+        return;
+      }
       hideOverlay();
+      applyFocusPageClass();
       guide.hidden = !focus && stored(IOS_DISMISS);
       return;
     }
 
     guide.hidden = true;
 
-    if (focus) {
+    if (focus && !focusSkipped) {
       bar.hidden = true;
-      if (focusSkipped) { hideOverlay(); return; }
-      renderFocusOverlay();
+      renderFocusOverlay(false);
       return;
     }
 
     hideOverlay();
+    applyFocusPageClass();
     if (deferred) {
       if (stored(BAR_DISMISS)) { bar.hidden = true; return; }
       bar.hidden = false;
