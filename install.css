@@ -1,5 +1,5 @@
 /* install.css — Install Tool Dude button and iOS guide. No motion.
-   v1.5.10: ?install focus mode uses a centered overlay on non-iOS. */
+   v1.5.11: ?install focus mode is a blank page (logo + install UI only). */
 #tdInstallRoot { margin: 0; }
 .td-install,
 .td-ios-guide {
@@ -18,7 +18,9 @@
 .td-install-btn[hidden],
 .td-install-close[hidden],
 .td-install-overlay[hidden],
-.td-install-overlay-hint[hidden] { display: none !important; }
+.td-install-overlay-hint[hidden],
+.td-install-ios[hidden],
+.td-install-overlay-btn[hidden] { display: none !important; }
 .td-install-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .td-install-btn {
   background: var(--teal);
@@ -43,7 +45,12 @@
 .td-share-icon { display: inline-block; vertical-align: -2px; margin: 0 .1rem; }
 .td-kebab-icon { display: inline-block; width: 11px; height: 18px; vertical-align: middle; margin: 0 .12rem; overflow: visible; }
 
-/* Focus-mode overlay (?install): one large centered Install button. */
+/* Focus mode: hide the app before first paint (class set from <head>). */
+html.td-install-focus-page { background: #0d0f11; }
+html.td-install-focus-page body { background: #0d0f11; overflow: hidden; }
+html.td-install-focus-page body > *:not(#tdInstallRoot) { display: none !important; }
+
+/* Blank install screen: logo + button (or iOS steps) + Not now. */
 .td-install-overlay {
   position: fixed;
   inset: 0;
@@ -51,21 +58,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
-  background: rgba(0, 0, 0, .55);
+  padding: 1.5rem;
+  background: #0d0f11;
   opacity: 0;
   transition: opacity 180ms ease;
 }
 .td-install-overlay.is-on { opacity: 1; }
-.td-install-card {
+.td-install-screen {
   width: min(22rem, 100%);
-  background: #0d0f11;
   color: #e4eae9;
-  border: 1px solid rgba(26, 212, 196, .25);
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .6);
-  padding: 1.75rem 1.35rem 1.2rem;
   text-align: center;
+}
+.td-install-logo.brand-mark {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1.75rem;
+  flex: 0 0 auto;
 }
 .td-install-overlay-btn {
   display: block;
@@ -93,9 +101,20 @@
   color: #8a9896;
   overflow: visible;
 }
+.td-install-ios {
+  margin: 0 auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #e4eae9;
+  text-align: left;
+}
+.td-install-ios .td-ios-title { font-weight: 700; margin: 0 0 .45rem; text-align: center; }
+.td-install-ios ol { margin: .2rem 0 .2rem 1.15rem; padding: 0; }
+.td-install-ios li { margin: .35rem 0; font-size: .95rem; }
 .td-install-overlay-skip {
   display: inline-block;
-  margin-top: 1rem;
+  margin-top: 1.15rem;
   padding: .25rem .4rem;
   min-height: 0;
   background: none;
