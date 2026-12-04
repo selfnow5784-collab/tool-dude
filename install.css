@@ -1,4 +1,5 @@
-/* install.css — Install Tool Dude button and iOS guide. No motion. */
+/* install.css — Install Tool Dude button and iOS guide. No motion.
+   v1.5.10: ?install focus mode uses a centered overlay on non-iOS. */
 #tdInstallRoot { margin: 0; }
 .td-install,
 .td-ios-guide {
@@ -15,7 +16,9 @@
 .td-ios-guide[hidden],
 .td-install-note[hidden],
 .td-install-btn[hidden],
-.td-install-close[hidden] { display: none !important; }
+.td-install-close[hidden],
+.td-install-overlay[hidden],
+.td-install-overlay-hint[hidden] { display: none !important; }
 .td-install-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .td-install-btn {
   background: var(--teal);
@@ -38,3 +41,72 @@
 .td-ios-guide ol { margin: .2rem 0 .45rem 1.15rem; padding: 0; }
 .td-ios-guide li { margin: .2rem 0; }
 .td-share-icon { display: inline-block; vertical-align: -2px; margin: 0 .1rem; }
+.td-kebab-icon { display: inline-block; width: 11px; height: 18px; vertical-align: middle; margin: 0 .12rem; overflow: visible; }
+
+/* Focus-mode overlay (?install): one large centered Install button. */
+.td-install-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, .55);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.td-install-overlay.is-on { opacity: 1; }
+.td-install-card {
+  width: min(22rem, 100%);
+  background: #0d0f11;
+  color: #e4eae9;
+  border: 1px solid rgba(26, 212, 196, .25);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .6);
+  padding: 1.75rem 1.35rem 1.2rem;
+  text-align: center;
+}
+.td-install-overlay-btn {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .55rem 1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: var(--teal);
+  color: #000;
+  border: 1px solid var(--teal);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+.td-install-overlay-btn.is-wait,
+.td-install-overlay-btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.td-install-overlay-hint {
+  margin: .85rem 0 0;
+  font-size: .9rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #8a9896;
+  overflow: visible;
+}
+.td-install-overlay-skip {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: .25rem .4rem;
+  min-height: 0;
+  background: none;
+  border: 0;
+  color: #8a9896;
+  font-size: .9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .td-install-overlay { transition: none; }
+}
